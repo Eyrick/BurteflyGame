@@ -100,8 +100,29 @@ class Game:
     def update_playing(self, dt):
         self.waves.update(dt)
         self.butterfly.update(dt, self.input.move_axis())
-        self.orb.update(dt, self.waves.index)
+
+        
+        should_shoot = self.orb.update(
+            dt,
+            self.waves.index,
+            wave_config=self.waves.config
+            )
+        
+        if should_shoot:
+            new_projectiles = self.orb.shoot(
+                self.waves.config.projectiles,
+                pattern=self.waves.config.pattern
+            )
+            self.projectiles.extend(new_projectiles)
         self.particles.update(dt)
+
+        for projectile in self.projectiles:
+            projectile.update(dt)
+
+        self.projectiles = [
+            projectile for projectile in self.projectiles
+            if projectile.alive
+        ]
         # TODO Etapa 4: disparos / projéteis | Etapa 5: colisões e vidas
         # TODO Etapa 7: Speed Boost | Etapa 8: pontuação
         if self.stats.lives <= 0:

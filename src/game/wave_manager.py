@@ -10,9 +10,9 @@ class WaveConfig:
     pattern: str          # nome do padrão (usado na Etapa 4/6)
 
 
-_PATTERNS = ["radial", "radial_fast", "multi", "radial", "spiral_aimed",
-             "spiral_aimed", "mixed", "mixed", "intense", "intense"]
-_COUNTS = [5, 7, 9, 10, 12, 14, 16, 18, 20, 22]
+_PATTERNS = ["random", "random", "random", "radial", "spiral",
+             "spiral", "mixed", "mixed", "intense", "intense"]
+_COUNTS = [5, 5, 7, 8, 8, 9, 10, 12, 15, 20]
 _INTERVALS = [2.0, 1.8, 1.6, 1.5, 1.3, 1.2, 1.0, 0.9, 0.8, 0.7]
 
 WAVES = [WaveConfig(30 + 20 * i, _COUNTS[i], _INTERVALS[i], _PATTERNS[i]) for i in range(10)]
