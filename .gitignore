@@ -1,3 +1,8 @@
 /.venv
 /src/__pycache__
 /graphics/__pycache__
+/src/entities/__pycache__
+/src/game/__pycache__
+/src/systems/__pycache__
+/src/graphics/__pycache__
+/src/ui/__pycache__
