@@ -130,19 +130,24 @@ class Game:
     def update(self, dt):
         inp, state = self.input, self.state
         if state == State.MENU:
-            if inp.pressed(glfw.KEY_ENTER):
+            action = self.menu.update(inp, self._mouse_world_position())
+            if action == "solo":
                 self.player_count = 1
                 self.reset_match()
                 self.state = State.PLAYING
-            elif inp.pressed(glfw.KEY_2):
+            elif action == "coop":
                 self.player_count = 2
                 self.reset_match()
                 self.state = State.PLAYING
-            elif inp.pressed(glfw.KEY_C):
+            elif action == "settings":
+                self.state = State.CONFIGURATIONS
+            elif action == "achievements":
                 self.state = State.ACHIEVEMENTS
-            elif inp.pressed(glfw.KEY_ESCAPE):
+            elif action == "credits":
+                self.state = State.CREDITS
+            elif action == "quit":
                 glfw.set_window_should_close(self.window, True)
-        elif state == State.ACHIEVEMENTS:
+        elif state in (State.ACHIEVEMENTS, State.CONFIGURATIONS, State.CREDITS):
             if inp.pressed(glfw.KEY_ESCAPE):
                 self.state = State.MENU
         elif state == State.PLAYING:
@@ -158,6 +163,18 @@ class Game:
                 self.state = State.PLAYING
             elif inp.pressed(glfw.KEY_ESCAPE):
                 self.state = State.MENU
+
+    def _mouse_world_position(self):
+        """Converte coordenadas do cursor para o espaço ortográfico do jogo."""
+        cursor_x, cursor_y = glfw.get_cursor_pos(self.window)
+        window_w, window_h = glfw.get_window_size(self.window)
+        if window_w <= 0 or window_h <= 0:
+            return None
+        half_w = self.renderer.camera.half_w
+        half_h = self.renderer.camera.half_h
+        world_x = (cursor_x / window_w * 2.0 - 1.0) * half_w
+        world_y = (1.0 - cursor_y / window_h * 2.0) * half_h
+        return world_x, world_y
 
     def update_playing(self, dt):
         self.waves.update(dt)
@@ -236,6 +253,10 @@ class Game:
             self.menu.draw()
         elif self.state == State.ACHIEVEMENTS:
             self.screens.draw_achievements(self.achievements)
+        elif self.state == State.CONFIGURATIONS:
+            self.screens.draw_configurations()
+        elif self.state == State.CREDITS:
+            self.screens.draw_credits()
         elif self.state == State.PLAYING:
             self.draw_arena()
             self.orb.draw(self.renderer, self.tex_orb)

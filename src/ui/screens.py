@@ -1,4 +1,5 @@
-"""Telas finais e painel de conquistas com estética sombria de fantasia."""
+"""Telas finais e painéis auxiliares."""
+from src import config
 class Screens:
     def __init__(self, text):
         self.text = text
@@ -14,6 +15,26 @@ class Screens:
         self.text.draw(f"Pontuação: {stats.score}", 0, 40, 28)
         self.text.draw(f"Hits recebidos: {stats.hits_taken}", 0, 0, 22)
         self.text.draw("R - Reiniciar   |   ESC - Menu", 0, -80, 22)
+
+
+    def draw_configurations(self):
+        self._draw_simple_panel("CONFIGURAÇÕES",
+                                "Os controles de áudio serão adicionados na Parte 3.",
+                                "ESC - Voltar ao menu")
+
+    def draw_credits(self):
+        self._draw_simple_panel("CRÉDITOS",
+                                "Equipe: " + " | ".join(config.TEAM_MEMBERS),
+                                config.TEAM_NAME,
+                                "ESC - Voltar ao menu")
+
+    def _draw_simple_panel(self, title, *lines):
+        r = self.text.renderer
+        r.draw_quad(0, 0, 720, 430, color=(0.035, 0.035, 0.085, 0.96))
+        r.draw_ring(0, 0, 210, color=(0.62, 0.52, 0.72, 0.9))
+        self.text.draw(title, 0, 115, 38, color=(0.92, 0.82, 0.65, 1))
+        for i, line in enumerate(lines):
+            self.text.draw(line, 0, 20 - i * 48, 19, color=(0.82, 0.81, 0.9, 1))
 
     def draw_achievements(self, achievements):
         r = self.text.renderer

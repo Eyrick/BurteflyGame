@@ -14,13 +14,20 @@ class Input:
     def __init__(self, window):
         self.window = window
         self._curr, self._prev = set(), set()
+        self._mouse_down = False
+        self._mouse_prev = False
 
     def update(self):
         self._prev = self._curr
+        self._mouse_prev = self._mouse_down
+        self._mouse_down = glfw.get_mouse_button(self.window, glfw.MOUSE_BUTTON_LEFT) == glfw.PRESS
         self._curr = {
             key for key in TRACKED
             if glfw.get_key(self.window, key) == glfw.PRESS
         }
+
+    def mouse_pressed(self):
+        return self._mouse_down and not self._mouse_prev
 
     def down(self, key):
         return key in self._curr

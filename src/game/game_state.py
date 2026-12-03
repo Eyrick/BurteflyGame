@@ -7,6 +7,8 @@ from src import config
 class State(Enum):
     MENU = auto()
     ACHIEVEMENTS = auto()
+    CONFIGURATIONS = auto()
+    CREDITS = auto()
     PLAYING = auto()
     VICTORY = auto()
     DEFEAT = auto()
