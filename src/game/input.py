@@ -29,6 +29,10 @@ class Input:
     def mouse_pressed(self):
         return self._mouse_down and not self._mouse_prev
 
+    def mouse_down(self):
+        """Indica se o botão esquerdo do mouse está pressionado."""
+        return self._mouse_down
+
     def down(self, key):
         return key in self._curr
 

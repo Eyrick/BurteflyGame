@@ -17,10 +17,80 @@ class Screens:
         self.text.draw("R - Reiniciar   |   ESC - Menu", 0, -80, 22)
 
 
-    def draw_configurations(self):
-        self._draw_simple_panel("CONFIGURAÇÕES",
-                                "Os controles de áudio serão adicionados na Parte 3.",
-                                "ESC - Voltar ao menu")
+    def update_configurations(self, input_state, audio, mouse_world=None):
+        """Atualiza os dois controles de volume sem tocar no loop de gameplay."""
+        import glfw
+
+        if input_state.pressed(glfw.KEY_ESCAPE):
+            return "back"
+
+        rows = (("music", 65), ("sfx", -25))
+        selected = getattr(self, "_audio_selected", 0)
+        if input_state.pressed(glfw.KEY_UP) or input_state.pressed(glfw.KEY_DOWN):
+            selected = 1 - selected
+            self._audio_selected = selected
+
+        changed = False
+        if input_state.pressed(glfw.KEY_LEFT):
+            self._adjust_audio(audio, selected, -0.05)
+            changed = True
+        elif input_state.pressed(glfw.KEY_RIGHT):
+            self._adjust_audio(audio, selected, 0.05)
+            changed = True
+
+        if mouse_world is not None:
+            mx, my = mouse_world
+            for index, (_name, y) in enumerate(rows):
+                if 105 <= mx <= 285 and abs(my - y) <= 22:
+                    if input_state.mouse_down():
+                        self._audio_selected = index
+                        value = max(0.0, min(1.0, (mx - 105) / 180))
+                        if index == 0:
+                            audio.set_music_volume(value)
+                        else:
+                            audio.set_sfx_volume(value)
+                        changed = True
+            if -190 <= my <= -160 and -95 <= mx <= 95 and input_state.mouse_pressed():
+                return "back"
+
+        if changed:
+            audio.save_settings()
+        return None
+
+    @staticmethod
+    def _adjust_audio(audio, selected, amount):
+        if selected == 0:
+            audio.set_music_volume(audio.music_volume + amount)
+        else:
+            audio.set_sfx_volume(audio.sfx_volume + amount)
+        audio.save_settings()
+
+    def draw_configurations(self, audio):
+        r = self.text.renderer
+        r.draw_quad(0, 0, 650, 440, color=(0.025, 0.025, 0.075, 0.96))
+        r.draw_ring(0, 0, 215, color=(0.48, 0.39, 0.62, 1))
+        r.draw_ring(0, 0, 207, color=(0.78, 0.66, 0.47, 0.78))
+        self.text.draw("CONFIGURAÇÕES DE ÁUDIO", 0, 145, 34,
+                       color=(0.94, 0.86, 0.73, 1))
+        self.text.draw("MÚSICA", -235, 65, 22, align="left",
+                       color=(0.88, 0.84, 0.94, 1))
+        self.text.draw("EFEITOS SONOROS", -235, -25, 22, align="left",
+                       color=(0.88, 0.84, 0.94, 1))
+        selected = getattr(self, "_audio_selected", 0)
+        for index, (value, y) in enumerate(((audio.music_volume, 65), (audio.sfx_volume, -25))):
+            r.draw_quad(195, y, 180, 8, color=(0.19, 0.16, 0.28, 1))
+            r.draw_quad(105 + value * 180, y, max(2, value * 180), 8,
+                        color=(0.57, 0.48, 0.75, 1))
+            r.draw_circle(105 + value * 180, y, 12,
+                          color=(1.0, 0.83, 0.61, 1) if selected == index
+                          else (0.83, 0.77, 0.94, 1))
+            self.text.draw(f"{round(value * 100)}%", 305, y - 8, 19,
+                           color=(0.95, 0.88, 0.75, 1))
+        self.text.draw("↑ ↓ selecionar     ← → ajustar     Mouse arrastar", 0, -105, 15,
+                       color=(0.69, 0.67, 0.78, 1))
+        self.text.draw("VOLTAR", 0, -175, 22, color=(1.0, 0.84, 0.64, 1))
+        self.text.draw("ESC - Voltar ao menu", 0, -215, 15,
+                       color=(0.68, 0.67, 0.77, 1))
 
     def draw_credits(self):
         self._draw_simple_panel("CRÉDITOS",

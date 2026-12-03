@@ -1,5 +1,6 @@
 """Gerenciador de música e efeitos sonoros (sem interferir no loop de gameplay)."""
 from pathlib import Path
+import json
 
 try:
     import pygame
@@ -14,8 +15,10 @@ class AudioSystem:
     def __init__(self, audio_dir=None):
         self.audio_dir = Path(audio_dir) if audio_dir else Path(__file__).resolve().parents[2] / "assets" / "audio"
         self.enabled = False
+        self.settings_path = Path(__file__).resolve().parents[2] / "saves" / "audio_settings.json"
         self.music_volume = self.DEFAULT_MUSIC_VOLUME
         self.sfx_volume = self.DEFAULT_SFX_VOLUME
+        self._load_settings()
         self.sounds = {}
         self.wing_channel = None
         if pygame is None:
@@ -44,6 +47,27 @@ class AudioSystem:
         except Exception as exc:
             self.enabled = False
             print(f"Não foi possível inicializar o áudio: {exc}")
+
+    def _load_settings(self):
+        """Carrega preferências sem tornar o arquivo obrigatório."""
+        try:
+            data = json.loads(self.settings_path.read_text(encoding="utf-8"))
+            self.music_volume = max(0.0, min(1.0, float(data.get("music", self.music_volume))))
+            self.sfx_volume = max(0.0, min(1.0, float(data.get("sfx", self.sfx_volume))))
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            pass
+
+    def save_settings(self):
+        """Persiste os volumes atuais em saves/audio_settings.json."""
+        try:
+            self.settings_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = {"music": self.music_volume, "sfx": self.sfx_volume}
+            self.settings_path.write_text(
+                json.dumps(payload, indent=4, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            print(f"Não foi possível salvar as configurações de áudio: {exc}")
 
     def set_music_volume(self, value):
         self.music_volume = max(0.0, min(1.0, float(value)))

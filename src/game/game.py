@@ -153,7 +153,13 @@ class Game:
                 self.state = State.CREDITS
             elif action == "quit":
                 glfw.set_window_should_close(self.window, True)
-        elif state in (State.ACHIEVEMENTS, State.CONFIGURATIONS, State.CREDITS):
+        elif state == State.CONFIGURATIONS:
+            action = self.screens.update_configurations(
+                inp, self.audio, self._mouse_world_position()
+            )
+            if action == "back":
+                self.state = State.MENU
+        elif state in (State.ACHIEVEMENTS, State.CREDITS):
             if inp.pressed(glfw.KEY_ESCAPE):
                 self.state = State.MENU
         elif state == State.PLAYING:
@@ -284,7 +290,7 @@ class Game:
         elif self.state == State.ACHIEVEMENTS:
             self.screens.draw_achievements(self.achievements)
         elif self.state == State.CONFIGURATIONS:
-            self.screens.draw_configurations()
+            self.screens.draw_configurations(self.audio)
         elif self.state == State.CREDITS:
             self.screens.draw_credits()
         elif self.state == State.PLAYING:
