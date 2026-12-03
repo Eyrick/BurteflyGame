@@ -14,6 +14,10 @@ from src.systems.achievement_system import AchievementSystem
 from src.ui.menu import Menu
 from src.ui.hud import HUD
 from src.ui.screens import Screens
+from src.systems.collision_system import (
+    resolve_projectile_collisions,
+    check_butterfly_collision
+)
 
 
 class Game:
@@ -38,10 +42,39 @@ class Game:
         self.input = Input(self.window)
 
         tex = config.TEXTURES_DIR                                     # [R06] >= 2 texturas
-        self.tex_butterfly = Texture.from_file(tex / "butterfly_sheet.png")
+        self.tex_butterfly = Texture.from_file(tex / "butterfly_morpho_sheet.png")
         self.tex_orb = Texture.from_file(tex / "orb.png")
         self.tex_projectile = Texture.from_file(tex / "projectile.png")
         self.tex_cocoon = Texture.from_file(tex / "cocoon.png")
+
+
+        # Texturas dos efeitos mágicos
+        effects = tex / "effects"
+
+        self.tex_cocoon_transformation = Texture.from_file(
+            effects / "cocoon_transformation.png"
+        )
+
+        self.tex_cocoon_aura = Texture.from_file(
+            effects / "cocoon_aura.png"
+        )
+
+        self.tex_cocoon_break = Texture.from_file(
+            effects / "cocoon_break.png"
+        )
+
+        self.tex_butterfly_rebirth = Texture.from_file(
+            effects / "butterfly_rebirth.png"
+        )
+
+        self.tex_magical_particle = Texture.from_file(
+            effects / "magical_particle.png"
+        )
+
+        self.tex_magical_glow = Texture.from_file(
+            effects / "magical_glow.png"
+        )
+
 
         self.menu, self.hud, self.screens = Menu(self.text), HUD(self.text), Screens(self.text)
         self.achievements = AchievementSystem()
@@ -52,7 +85,16 @@ class Game:
     def reset_match(self):
         self.stats = MatchStats()
         self.waves = WaveManager()
+
+        self.waves.index =3
+
         self.butterfly = Butterfly()
+        self.butterfly.set_effect_textures(
+            transformation=self.tex_cocoon_transformation,
+            aura=self.tex_cocoon_aura,
+            cocoon_break=self.tex_cocoon_break,
+            rebirth=self.tex_butterfly_rebirth
+        )
         self.orb = EnergyOrb()
         self.particles = ParticleSystem()
         self.projectiles = []
@@ -100,6 +142,7 @@ class Game:
     def update_playing(self, dt):
         self.waves.update(dt)
         self.butterfly.update(dt, self.input.move_axis())
+        self.butterfly.update_state(dt)
 
         
         should_shoot = self.orb.update(
@@ -118,6 +161,17 @@ class Game:
 
         for projectile in self.projectiles:
             projectile.update(dt)
+        
+        resolve_projectile_collisions(self.projectiles)
+
+        for projectile in self.projectiles:
+            if projectile.alive and check_butterfly_collision(
+                self.butterfly, projectile
+            ):
+                if self.butterfly.take_damage():
+                    print("A borboleta entrou no casulo!")
+
+                projectile.alive = False
 
         self.projectiles = [
             projectile for projectile in self.projectiles
@@ -148,7 +202,11 @@ class Game:
             self.orb.draw(self.renderer, self.tex_orb)
             for p in self.projectiles:
                 p.draw(self.renderer, self.tex_projectile)
-            self.butterfly.draw(self.renderer, self.tex_butterfly)
+            self.butterfly.draw(
+                self.renderer,
+                self.tex_butterfly,
+                self.tex_cocoon
+            )
             self.particles.draw(self.renderer, self.tex_projectile)
             self.hud.draw(self.stats, self.waves)
         elif s == State.VICTORY:

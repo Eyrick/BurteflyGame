@@ -17,6 +17,8 @@ class EnergyOrb:
         self.vx = 0.0
         self.vy = 0.0
         self._movement_started = False
+        self._direction_timer = 0.0
+        self._next_direction_change = random.uniform(1.5, 3.0)
 
         self._shot_cooldown = 0.0
         # TODO (Etapa 4): velocidade, ricochete, direção aleatória (ondas 4-10),
@@ -46,43 +48,107 @@ class EnergyOrb:
         return self._shoot_random(projectile_count)
 
 
+    
+
     def _shoot_random(self, projectile_count):
         projectiles = []
-        speed = self.PROJECTILE_SPEED
 
-        for i in range(projectile_count):
-            angle = random.uniform(0, 2 * math.pi)
+        if projectile_count <= 0:
+            return projectiles
+
+        speed = self.PROJECTILE_SPEED
+        projectile_radius = 8.0
+
+        # Espaçamento mínimo entre os projéteis.
+        minimum_spacing = projectile_radius * 2 + 1
+
+        # Permite pequenas variações nos ângulos,
+        # mantendo espaço suficiente entre os disparos.
+        average_angle = (2 * math.pi) / projectile_count
+        minimum_angle = average_angle * 0.75
+
+        # Calcula a distância necessária para os
+        # projéteis nascerem sem sobreposição.
+        spawn_distance = max(
+            self.radius + projectile_radius + 2,
+            minimum_spacing / (2 * math.sin(minimum_angle / 2))
+        )
+
+        # Distribui aleatoriamente os espaços angulares.
+        remaining_angle = 2 * math.pi - (
+            minimum_angle * projectile_count
+        )
+
+        random_weights = [
+            random.uniform(0.5, 1.5)
+            for _ in range(projectile_count)
+        ]
+
+        total_weight = sum(random_weights)
+
+        gaps = [
+            minimum_angle + remaining_angle * (weight / total_weight)
+            for weight in random_weights
+        ]
+
+        # Cada disparo começa com uma orientação aleatória.
+        angle = random.uniform(0, 2 * math.pi)
+
+        for gap in gaps:
 
             vx = math.cos(angle) * speed
             vy = math.sin(angle) * speed
 
+            spawn_x = self.x + math.cos(angle) * spawn_distance
+            spawn_y = self.y + math.sin(angle) * spawn_distance
+
             projectile = Projectile(
-                self.x,
-                self.y,
+                spawn_x,
+                spawn_y,
                 vx,
                 vy
             )
 
             projectiles.append(projectile)
 
+            angle += gap
+
         return projectiles
 
 
+
+
+    
     def _shoot_radial(self, projectile_count):
         projectiles = []
         speed = self.PROJECTILE_SPEED
+        projectile_radius = 8.0
+
+        minimum_spacing = projectile_radius * 2 + 1
+
+        spawn_distance = max(
+            self.radius + projectile_radius + 2,
+            (projectile_count * minimum_spacing) / (2 * math.pi)
+        )
 
         rotation = self._time * self.RADIAL_ROTATION_SPEED
 
         for i in range(projectile_count):
-            angle = (2 * math.pi / projectile_count) * i + rotation
+
+            angle = (
+                (2 * math.pi / projectile_count) * i
+                + rotation
+            )
 
             vx = math.cos(angle) * speed
             vy = math.sin(angle) * speed
 
+            spawn_x = self.x + math.cos(angle) * spawn_distance
+            spawn_y = self.y + math.sin(angle) * spawn_distance
+
             projectile = Projectile(
-                self.x,
-                self.y,
+                spawn_x,
+                spawn_y,
                 vx,
                 vy
             )
@@ -92,32 +158,61 @@ class EnergyOrb:
         return projectiles
 
 
+
+    
     def _update_movement(self, dt, wave_index):
+        # O movimento começa a partir da quarta onda.
         if wave_index < 3:
             return
+
+        # Sorteia a primeira direção.
         if not self._movement_started:
             angle = random.uniform(0, 2 * math.pi)
+
             self.vx = math.cos(angle) * self.ORB_SPEED
             self.vy = math.sin(angle) * self.ORB_SPEED
+
             self._movement_started = True
 
+        # Controla o tempo até a próxima mudança de direção.
+        self._direction_timer += dt
+
+        if self._direction_timer >= self._next_direction_change:
+
+            # Escolhe uma nova direção aleatória.
+            angle = random.uniform(0, 2 * math.pi)
+
+            # Também varia um pouco a velocidade.
+            speed = self.ORB_SPEED * random.uniform(0.75, 1.25)
+
+            self.vx = math.cos(angle) * speed
+            self.vy = math.sin(angle) * speed
+
+            # Reinicia o temporizador.
+            self._direction_timer = 0.0
+            self._next_direction_change = random.uniform(1.5, 3.0)
+
+        # Atualiza a posição.
         self.x += self.vx * dt
         self.y += self.vy * dt
 
+        # Verifica os limites da arena.
         distance = math.hypot(self.x, self.y)
         max_distance = config.ARENA_RADIUS - self.radius
-        
+
         if distance > max_distance:
             normal_x = self.x / distance
             normal_y = self.y / distance
-            
+
             dot_product = self.vx * normal_x + self.vy * normal_y
-            
+
+            # Ricochete na borda.
             self.vx -= 2 * dot_product * normal_x
             self.vy -= 2 * dot_product * normal_y
 
             self.x = normal_x * max_distance
             self.y = normal_y * max_distance
+
 
     def draw(self, renderer, texture):
         pulse = 1.0 + 0.08 * math.sin(self._time * 4)           # [R07] animação por escala
