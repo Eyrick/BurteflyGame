@@ -12,6 +12,7 @@ from src.entities.energy_orb import EnergyOrb
 from src.systems.particle_system import ParticleSystem
 from src.systems.score_system import ScoreSystem
 from src.systems.achievement_system import AchievementSystem
+from src.systems.audio_system import AudioSystem
 from src.ui.menu import Menu
 from src.ui.hud import HUD
 from src.ui.screens import Screens
@@ -43,6 +44,9 @@ class Game:
         self.renderer = Renderer()
         self.text = TextRenderer(self.renderer)
         self.input = Input(self.window)
+        self.audio = AudioSystem()
+        self._previous_butterfly_states = {}
+        self._previous_game_state = self.state if hasattr(self, "state") else State.MENU
 
         tex = config.TEXTURES_DIR
         self.tex_butterfly = Texture.from_file(tex / "butterfly_morpho_sheet.png")
@@ -62,6 +66,7 @@ class Game:
         self.screens = Screens(self.text)
         self.achievements = AchievementSystem()
         self.state = State.MENU
+        self._previous_game_state = self.state
         self.player_count = 1
         self.reset_match()
 
@@ -123,6 +128,7 @@ class Game:
             if self.input.pressed(glfw.KEY_F11):
                 self.toggle_fullscreen()
             self.update(dt)
+            self._update_audio_state()
             self.draw()
             glfw.swap_buffers(self.window)
         self.shutdown()
@@ -176,9 +182,31 @@ class Game:
         world_y = (1.0 - cursor_y / window_h * 2.0) * half_h
         return world_x, world_y
 
+    def _update_audio_state(self):
+        """Detecta transições de estado para disparar efeitos uma única vez."""
+        butterflies = [self.butterfly]
+        if self.butterfly2 is not None:
+            butterflies.append(self.butterfly2)
+        for index, butterfly in enumerate(butterflies):
+            previous = self._previous_butterfly_states.get(index, "NORMAL")
+            current = butterfly.state
+            if current == "TRANSFORMACAO" and previous != "TRANSFORMACAO":
+                self.audio.play("transform")
+            elif current == "ECLOSAO" and previous != "ECLOSAO":
+                self.audio.play("hatch")
+            self._previous_butterfly_states[index] = current
+
+        if self.state == State.VICTORY and self._previous_game_state != State.VICTORY:
+            self.audio.set_wing_active(False)
+            self.audio.play("victory")
+        if self.state != State.PLAYING:
+            self.audio.set_wing_active(False)
+        self._previous_game_state = self.state
+
     def update_playing(self, dt):
         self.waves.update(dt)
         if self.waves.wave_just_ended:
+            self.audio.play("wave")
             self.stats.waves_completed += 1
             self.score_system.add_wave_bonus(self.stats)
 
@@ -198,6 +226,7 @@ class Game:
                 moving_this_frame = True
                 self.stats.distance_moved += distance
         self.score_system.update(dt, moving_this_frame, self.stats)
+        self.audio.set_wing_active(moving_this_frame)
 
         should_shoot = self.orb.update(
             dt, self.waves.index, wave_config=self.waves.config
@@ -218,6 +247,7 @@ class Game:
             for butterfly in butterflies:
                 if check_butterfly_collision(butterfly, projectile):
                     if butterfly.take_damage():
+                        self.audio.play("hit")
                         self.stats.lives = max(0, self.stats.lives - 1)
                         self.stats.hits_taken += 1
                         self.particles.emit(
@@ -273,4 +303,5 @@ class Game:
             self.screens.draw_defeat(self.stats)
 
     def shutdown(self):
+        self.audio.stop()
         glfw.terminate()
