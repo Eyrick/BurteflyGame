@@ -1,4 +1,4 @@
-"""Loop principal e máquina de estados."""
+"""Loop principal com jogo solo/cooperativo, pontuação, vidas e tela cheia."""
 import glfw
 from src import config
 from src.graphics.renderer import Renderer
@@ -15,10 +15,7 @@ from src.systems.achievement_system import AchievementSystem
 from src.ui.menu import Menu
 from src.ui.hud import HUD
 from src.ui.screens import Screens
-from src.systems.collision_system import (
-    resolve_projectile_collisions,
-    check_butterfly_collision
-)
+from src.systems.collision_system import resolve_projectile_collisions, check_butterfly_collision
 
 
 class Game:
@@ -29,16 +26,19 @@ class Game:
         glfw.window_hint(glfw.CONTEXT_VERSION_MINOR, 3)
         glfw.window_hint(glfw.OPENGL_PROFILE, glfw.OPENGL_CORE_PROFILE)
         glfw.window_hint(glfw.OPENGL_FORWARD_COMPAT, glfw.TRUE)
-        glfw.window_hint(glfw.RESIZABLE, glfw.FALSE)
+        glfw.window_hint(glfw.RESIZABLE, glfw.TRUE)
         self.window = glfw.create_window(
-            config.WINDOW_WIDTH, config.WINDOW_HEIGHT,
-            config.WINDOW_TITLE, None, None
+            config.WINDOW_WIDTH, config.WINDOW_HEIGHT, config.WINDOW_TITLE, None, None
         )
         if not self.window:
             glfw.terminate()
             raise RuntimeError("Falha ao criar janela OpenGL 3.3")
         glfw.make_context_current(self.window)
         glfw.swap_interval(1)
+
+        self.windowed_size = (config.WINDOW_WIDTH, config.WINDOW_HEIGHT)
+        self.windowed_pos = (100, 80)
+        self.is_fullscreen = False
 
         self.renderer = Renderer()
         self.text = TextRenderer(self.renderer)
@@ -49,7 +49,6 @@ class Game:
         self.tex_orb = Texture.from_file(tex / "orb.png")
         self.tex_projectile = Texture.from_file(tex / "projectile.png")
         self.tex_cocoon = Texture.from_file(tex / "cocoon.png")
-
         effects = tex / "effects"
         self.tex_cocoon_transformation = Texture.from_file(effects / "cocoon_transformation.png")
         self.tex_cocoon_aura = Texture.from_file(effects / "cocoon_aura.png")
@@ -62,24 +61,56 @@ class Game:
         self.hud = HUD(self.text)
         self.screens = Screens(self.text)
         self.achievements = AchievementSystem()
-        self.score_system = ScoreSystem()
         self.state = State.MENU
+        self.player_count = 1
         self.reset_match()
+
+    def _new_butterfly(self, x, y, tint):
+        butterfly = Butterfly(x=x, y=y, tint=tint)
+        butterfly.set_effect_textures(
+            transformation=self.tex_cocoon_transformation,
+            aura=self.tex_cocoon_aura,
+            cocoon_break=self.tex_cocoon_break,
+            rebirth=self.tex_butterfly_rebirth,
+        )
+        return butterfly
 
     def reset_match(self):
         self.stats = MatchStats()
         self.waves = WaveManager()
-        self.butterfly = Butterfly()
-        self.butterfly.set_effect_textures(
-            transformation=self.tex_cocoon_transformation,
-            aura=self.tex_cocoon_aura,
-            cocoon_break=self.tex_cocoon_break,
-            rebirth=self.tex_butterfly_rebirth
+        self.butterfly = self._new_butterfly(
+            -65 if self.player_count == 2 else 0,
+            -config.ARENA_RADIUS * 0.5,
+            (0.78, 0.88, 1.0, 1.0),
         )
+        self.butterfly2 = None
+        if self.player_count == 2:
+            self.butterfly2 = self._new_butterfly(
+                65, -config.ARENA_RADIUS * 0.5, (1.0, 0.72, 0.84, 1.0)
+            )
         self.orb = EnergyOrb()
         self.particles = ParticleSystem()
         self.projectiles = []
         self.score_system = ScoreSystem()
+
+    def toggle_fullscreen(self):
+        if not self.is_fullscreen:
+            self.windowed_pos = glfw.get_window_pos(self.window)
+            self.windowed_size = glfw.get_window_size(self.window)
+            monitor = glfw.get_primary_monitor()
+            mode = glfw.get_video_mode(monitor)
+            glfw.set_window_monitor(
+                self.window, monitor, 0, 0, mode.size.width, mode.size.height,
+                mode.refresh_rate,
+            )
+            self.is_fullscreen = True
+        else:
+            x, y = self.windowed_pos
+            width, height = self.windowed_size
+            glfw.set_window_monitor(
+                self.window, None, x, y, width, height, glfw.DONT_CARE
+            )
+            self.is_fullscreen = False
 
     def run(self):
         last = glfw.get_time()
@@ -89,25 +120,32 @@ class Game:
             last = now
             glfw.poll_events()
             self.input.update()
+            if self.input.pressed(glfw.KEY_F11):
+                self.toggle_fullscreen()
             self.update(dt)
             self.draw()
             glfw.swap_buffers(self.window)
         self.shutdown()
 
     def update(self, dt):
-        inp, s = self.input, self.state
-        if s == State.MENU:
+        inp, state = self.input, self.state
+        if state == State.MENU:
             if inp.pressed(glfw.KEY_ENTER):
+                self.player_count = 1
+                self.reset_match()
+                self.state = State.PLAYING
+            elif inp.pressed(glfw.KEY_2):
+                self.player_count = 2
                 self.reset_match()
                 self.state = State.PLAYING
             elif inp.pressed(glfw.KEY_C):
                 self.state = State.ACHIEVEMENTS
             elif inp.pressed(glfw.KEY_ESCAPE):
                 glfw.set_window_should_close(self.window, True)
-        elif s == State.ACHIEVEMENTS:
+        elif state == State.ACHIEVEMENTS:
             if inp.pressed(glfw.KEY_ESCAPE):
                 self.state = State.MENU
-        elif s == State.PLAYING:
+        elif state == State.PLAYING:
             if inp.pressed(glfw.KEY_ESCAPE):
                 self.state = State.MENU
             elif inp.pressed(glfw.KEY_R):
@@ -127,49 +165,52 @@ class Game:
             self.stats.waves_completed += 1
             self.score_system.add_wave_bonus(self.stats)
 
-        old_x, old_y = self.butterfly.x, self.butterfly.y
-        self.butterfly.update(dt, self.input.move_axis())
-        self.butterfly.update_state(dt)
+        butterflies = [self.butterfly]
+        if self.butterfly2 is not None:
+            butterflies.append(self.butterfly2)
 
-        dx = self.butterfly.x - old_x
-        dy = self.butterfly.y - old_y
-        distance = (dx * dx + dy * dy) ** 0.5
-        is_moving = distance > 0.0001
-        if is_moving:
-            self.stats.distance_moved += distance
-        self.score_system.update(dt, is_moving, self.stats)
+        moving_this_frame = False
+        for index, butterfly in enumerate(butterflies):
+            old_x, old_y = butterfly.x, butterfly.y
+            axis = self.input.move_axis_p1() if index == 0 else self.input.move_axis_p2()
+            butterfly.update(dt, axis)
+            butterfly.update_state(dt)
+            dx, dy = butterfly.x - old_x, butterfly.y - old_y
+            distance = (dx * dx + dy * dy) ** 0.5
+            if distance > 0.0001:
+                moving_this_frame = True
+                self.stats.distance_moved += distance
+        self.score_system.update(dt, moving_this_frame, self.stats)
 
         should_shoot = self.orb.update(
             dt, self.waves.index, wave_config=self.waves.config
         )
         if should_shoot:
-            new_projectiles = self.orb.shoot(
-                self.waves.config.projectiles,
-                pattern=self.waves.config.pattern
-            )
-            self.projectiles.extend(new_projectiles)
+            self.projectiles.extend(self.orb.shoot(
+                self.waves.config.projectiles, pattern=self.waves.config.pattern
+            ))
 
         self.particles.update(dt)
         for projectile in self.projectiles:
             projectile.update(dt)
-
         resolve_projectile_collisions(self.projectiles)
 
         for projectile in self.projectiles:
-            if projectile.alive and check_butterfly_collision(self.butterfly, projectile):
-                # take_damage só retorna True no primeiro hit; o estado de
-                # transformação/casulo protege contra hits repetidos.
-                if self.butterfly.take_damage():
-                    self.stats.lives = max(0, self.stats.lives - 1)
-                    self.stats.hits_taken += 1
-                    self.particles.emit(
-                        self.butterfly.x, self.butterfly.y,
-                        color=(1.0, 0.55, 0.75, 1.0), count=14
-                    )
-                projectile.alive = False
+            if not projectile.alive:
+                continue
+            for butterfly in butterflies:
+                if check_butterfly_collision(butterfly, projectile):
+                    if butterfly.take_damage():
+                        self.stats.lives = max(0, self.stats.lives - 1)
+                        self.stats.hits_taken += 1
+                        self.particles.emit(
+                            butterfly.x, butterfly.y,
+                            color=(1.0, 0.55, 0.75, 1.0), count=14
+                        )
+                    projectile.alive = False
+                    break
 
         self.projectiles = [p for p in self.projectiles if p.alive]
-
         if self.stats.lives <= 0:
             self.state = State.DEFEAT
         elif self.waves.finished:
@@ -183,29 +224,31 @@ class Game:
             print(f"Conquista desbloqueada: {achievement_id}")
 
     def draw_arena(self):
-        r = self.renderer
-        r.draw_circle(0, 0, config.ARENA_RADIUS, color=(0.09, 0.07, 0.17, 1))
-        r.draw_ring(0, 0, config.ARENA_RADIUS + 6, color=(0.55, 0.4, 1.0, 1))
+        self.renderer.draw_circle(0, 0, config.ARENA_RADIUS,
+                                  color=(0.09, 0.07, 0.17, 1))
+        self.renderer.draw_ring(0, 0, config.ARENA_RADIUS + 6,
+                                color=(0.55, 0.4, 1.0, 1))
 
     def draw(self):
         fb_w, fb_h = glfw.get_framebuffer_size(self.window)
         self.renderer.begin_frame(fb_w, fb_h)
-        s = self.state
-        if s == State.MENU:
+        if self.state == State.MENU:
             self.menu.draw()
-        elif s == State.ACHIEVEMENTS:
+        elif self.state == State.ACHIEVEMENTS:
             self.screens.draw_achievements(self.achievements)
-        elif s == State.PLAYING:
+        elif self.state == State.PLAYING:
             self.draw_arena()
             self.orb.draw(self.renderer, self.tex_orb)
-            for p in self.projectiles:
-                p.draw(self.renderer, self.tex_projectile)
+            for projectile in self.projectiles:
+                projectile.draw(self.renderer, self.tex_projectile)
             self.butterfly.draw(self.renderer, self.tex_butterfly, self.tex_cocoon)
+            if self.butterfly2 is not None:
+                self.butterfly2.draw(self.renderer, self.tex_butterfly, self.tex_cocoon)
             self.particles.draw(self.renderer, self.tex_projectile)
-            self.hud.draw(self.stats, self.waves)
-        elif s == State.VICTORY:
+            self.hud.draw(self.stats, self.waves, self.player_count)
+        elif self.state == State.VICTORY:
             self.screens.draw_victory(self.stats)
-        elif s == State.DEFEAT:
+        elif self.state == State.DEFEAT:
             self.screens.draw_defeat(self.stats)
 
     def shutdown(self):
