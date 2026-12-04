@@ -99,6 +99,7 @@ class Game:
         self.orb = EnergyOrb()
         self.particles = ParticleSystem()
         self.projectiles = []
+        self._debug_timer = 0.0
         self.score_system = ScoreSystem()
 
     def toggle_fullscreen(self):
@@ -250,6 +251,17 @@ class Game:
             projectile.update(dt)
         resolve_projectile_collisions(self.projectiles)
 
+        # Diagnóstico temporário de desempenho.
+        self._debug_timer += dt
+
+        if self._debug_timer >= 2.0:
+            print(
+                f"[DEBUG] Onda: {self.waves.index + 1} | "
+                f"Projéteis ativos: {len(self.projectiles)} | "
+                f"Partículas: {len(self.particles.particles)}"
+            )
+            self._debug_timer = 0.0
+
         for projectile in self.projectiles:
             if not projectile.alive:
                 continue
@@ -281,6 +293,18 @@ class Game:
                         butterfly.x, butterfly.y,
                         color=(1.0, 0.55, 0.75, 1.0), count=14
                     )
+
+        # Remove projéteis que já foram destruídos ou saíram da arena.
+        self.projectiles = [
+            projectile for projectile in self.projectiles
+            if projectile.alive
+        ]
+
+        # Verifica se todas as vidas foram perdidas.
+        if self.stats.lives <= 0:
+            self.state = State.DEFEAT
+            self.audio.set_wing_active(False)
+            return
 
     def draw_arena(self):
         self.renderer.draw_circle(0, 0, config.ARENA_RADIUS,

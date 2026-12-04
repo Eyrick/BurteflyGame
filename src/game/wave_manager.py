@@ -15,7 +15,7 @@ _PATTERNS = ["random", "random", "random", "radial", "spiral",
 _COUNTS = [5, 5, 7, 8, 8, 9, 10, 12, 15, 20]
 _INTERVALS = [2.0, 1.8, 1.6, 1.5, 1.3, 1.2, 1.0, 0.9, 0.8, 0.7]
 
-WAVES = [WaveConfig(30 + 20 * i, _COUNTS[i], _INTERVALS[i], _PATTERNS[i]) for i in range(10)]
+WAVES = [WaveConfig(20 + 10 * i, _COUNTS[i], _INTERVALS[i], _PATTERNS[i]) for i in range(10)]
 
 
 class WaveManager:
