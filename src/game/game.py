@@ -16,8 +16,11 @@ from src.systems.audio_system import AudioSystem
 from src.ui.menu import Menu
 from src.ui.hud import HUD
 from src.ui.screens import Screens
-from src.systems.collision_system import resolve_projectile_collisions, check_butterfly_collision
-
+from src.systems.collision_system import (
+    resolve_projectile_collisions,
+    check_butterfly_collision,
+    separate_butterfly_from_orb
+)
 
 class Game:
     def __init__(self):
@@ -263,18 +266,21 @@ class Game:
                     projectile.alive = False
                     break
 
-        self.projectiles = [p for p in self.projectiles if p.alive]
-        if self.stats.lives <= 0:
-            self.state = State.DEFEAT
-        elif self.waves.finished:
-            if not self.stats.victory_bonus_awarded:
-                self.score_system.add_victory_bonus(self.stats)
-                self.stats.victory_bonus_awarded = True
-            self.state = State.VICTORY
 
-        self.achievements.update(self.stats, victory=(self.state == State.VICTORY))
-        for achievement_id in self.achievements.consume_notifications():
-            print(f"Conquista desbloqueada: {achievement_id}")
+
+        # Colisão entre a borboleta e o orbe central.
+        for butterfly in butterflies:
+            if check_butterfly_collision(butterfly, self.orb):
+                if butterfly.take_damage():
+                    separate_butterfly_from_orb(butterfly, self.orb)
+
+                    self.audio.play("hit")
+                    self.stats.lives = max(0, self.stats.lives - 1)
+                    self.stats.hits_taken += 1
+                    self.particles.emit(
+                        butterfly.x, butterfly.y,
+                        color=(1.0, 0.55, 0.75, 1.0), count=14
+                    )
 
     def draw_arena(self):
         self.renderer.draw_circle(0, 0, config.ARENA_RADIUS,
