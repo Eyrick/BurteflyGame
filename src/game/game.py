@@ -56,6 +56,9 @@ class Game:
         self.tex_orb = Texture.from_file(tex / "orb.png")
         self.tex_projectile = Texture.from_file(tex / "projectile.png")
         self.tex_cocoon = Texture.from_file(tex / "cocoon.png")
+        # Cenário decorativo incorporado do código 2; não altera a física.
+        self.tex_galaxy_background = Texture.from_file(tex / "galaxy_background.png")
+        self.tex_floating_island = Texture.from_file(tex / "floating_island.png")
         effects = tex / "effects"
         self.tex_cocoon_transformation = Texture.from_file(effects / "cocoon_transformation.png")
         self.tex_cocoon_aura = Texture.from_file(effects / "cocoon_aura.png")
@@ -306,15 +309,27 @@ class Game:
             self.audio.set_wing_active(False)
             return
 
+    def draw_space_background(self):
+        """Desenha o fundo espacial sem interferir na física do jogo."""
+        self.renderer.draw_quad(
+            0, 0, 1800, 1013,
+            texture=self.tex_galaxy_background,
+            color=(0.82, 0.82, 0.92, 1.0),
+        )
+
     def draw_arena(self):
-        self.renderer.draw_circle(0, 0, config.ARENA_RADIUS,
-                                  color=(0.09, 0.07, 0.17, 1))
+        # Ilha visual; o limite real continua sendo config.ARENA_RADIUS.
+        self.renderer.draw_quad(
+            0, 0, 820, 1510,
+            texture=self.tex_floating_island,
+        )
         self.renderer.draw_ring(0, 0, config.ARENA_RADIUS + 6,
-                                color=(0.55, 0.4, 1.0, 1))
+                                color=(0.72, 0.58, 1.0, 0.72))
 
     def draw(self):
         fb_w, fb_h = glfw.get_framebuffer_size(self.window)
         self.renderer.begin_frame(fb_w, fb_h)
+        self.draw_space_background()
         if self.state == State.MENU:
             self.menu.draw()
         elif self.state == State.ACHIEVEMENTS:

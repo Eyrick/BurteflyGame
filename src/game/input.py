@@ -47,12 +47,12 @@ class Input:
 
     def move_axis_p1(self):
         """Jogador 1: WASD."""
-        return self._axis(glfw.KEY_LEFT, glfw.KEY_RIGHT, glfw.KEY_DOWN, glfw.KEY_UP)
+        return self._axis(glfw.KEY_A, glfw.KEY_D, glfw.KEY_S, glfw.KEY_W)
 
     def move_axis_p2(self):
         """Jogador 2: setas direcionais."""
         return self._axis(
-            glfw.KEY_A, glfw.KEY_D, glfw.KEY_S, glfw.KEY_W
+            glfw.KEY_LEFT, glfw.KEY_RIGHT, glfw.KEY_DOWN, glfw.KEY_UP
         )
 
     def move_axis(self):
