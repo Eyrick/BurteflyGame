@@ -175,6 +175,13 @@ class Game:
             elif inp.pressed(glfw.KEY_R):
                 self.reset_match()
             else:
+                if inp.pressed(glfw.KEY_F5):
+                    # Atalho temporário: iniciar diretamente na wave 8.
+                    self.waves.index = 9
+                    self.waves.time_left = self.waves.config.duration
+                    self.waves.wave_just_ended = False
+                    self.projectiles.clear()
+
                 self.update_playing(dt)
         else:
             if inp.pressed(glfw.KEY_R):
@@ -218,7 +225,11 @@ class Game:
 
     def update_playing(self, dt):
         self.waves.update(dt)
+
         if self.waves.wave_just_ended:
+            # Limpa os projéteis restantes antes de iniciar a próxima wave.
+            self.projectiles.clear()
+
             self.audio.play("wave")
             self.stats.waves_completed += 1
             self.score_system.add_wave_bonus(self.stats)

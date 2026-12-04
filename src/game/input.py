@@ -6,7 +6,7 @@ TRACKED = [
     glfw.KEY_W, glfw.KEY_A, glfw.KEY_S, glfw.KEY_D,
     glfw.KEY_UP, glfw.KEY_DOWN, glfw.KEY_LEFT, glfw.KEY_RIGHT,
     glfw.KEY_ENTER, glfw.KEY_ESCAPE, glfw.KEY_R, glfw.KEY_C,
-    glfw.KEY_2, glfw.KEY_F11,
+    glfw.KEY_2, glfw.KEY_F11, glfw.KEY_F5,
 ]
 
 

@@ -39,16 +39,26 @@ class EnergyOrb:
         return True
 
     
+    
     def shoot(self, projectile_count, pattern="random"):
         if pattern == "radial":
             return self._shoot_radial(projectile_count)
 
-        # Por enquanto, qualquer padrão ainda não implementado
-        # utiliza o disparo aleatório.
+        if pattern == "spiral":
+            return self._shoot_spiral(projectile_count)
+
+        if pattern == "mixed":
+            return self._shoot_mixed(projectile_count)
+
+        if pattern == "chaotic":
+            return self._shoot_chaotic(projectile_count)
+
+        if pattern == "final":
+            return self._shoot_final(projectile_count)
+
         return self._shoot_random(projectile_count)
 
 
-    
 
     def _shoot_random(self, projectile_count):
         projectiles = []
@@ -158,6 +168,161 @@ class EnergyOrb:
         return projectiles
 
 
+    def _shoot_spiral(self, projectile_count, angular_velocity=2.0):
+        projectiles = []
+
+        if projectile_count <= 0:
+            return projectiles
+
+        speed = self.PROJECTILE_SPEED
+        spawn_distance = self.radius + 10
+
+        # Faz cada disparo começar com uma orientação diferente.
+        rotation = self._time * 0.8
+
+        for i in range(projectile_count):
+            angle = (
+                (2 * math.pi / projectile_count) * i
+                + rotation
+            )
+
+            vx = math.cos(angle) * speed
+            vy = math.sin(angle) * speed
+
+            spawn_x = self.x + math.cos(angle) * spawn_distance
+            spawn_y = self.y + math.sin(angle) * spawn_distance
+
+            projectile = Projectile(
+                spawn_x,
+                spawn_y,
+                vx,
+                vy,
+                angular_velocity=angular_velocity
+            )
+
+            projectiles.append(projectile)
+
+        return projectiles
+
+    def _shoot_mixed(self, projectile_count):
+        if projectile_count <= 0:
+            return []
+
+        radial_count = (projectile_count + 1) // 2
+        spiral_count = projectile_count - radial_count
+
+        clockwise_count = (spiral_count + 1) // 2
+        counter_count = spiral_count - clockwise_count
+
+        projectiles = []
+
+        projectiles.extend(
+            self._shoot_radial(radial_count)
+        )
+
+        projectiles.extend(
+            self._shoot_spiral(
+                clockwise_count,
+                angular_velocity=2.0
+            )
+        )
+
+        projectiles.extend(
+            self._shoot_spiral(
+                counter_count,
+                angular_velocity=-2.0
+            )
+        )
+
+        return projectiles
+
+    def _shoot_chaotic(self, projectile_count):
+        if projectile_count <= 0:
+            return []
+
+        projectiles = self._shoot_random(projectile_count)
+
+        # Cada projétil recebe uma rotação diferente.
+        for projectile in projectiles:
+            direction = random.choice([-1, 1])
+
+            projectile.angular_velocity = (
+                direction * random.uniform(2.5, 4.0)
+            )
+
+        return projectiles
+
+    def _shoot_final(self, projectile_count):
+        if projectile_count <= 0:
+            return []
+
+        radial_count = (projectile_count + 2) // 3
+        spiral_total = (projectile_count + 1) // 3
+        random_count = projectile_count - radial_count - spiral_total
+
+        clockwise_count = (spiral_total + 1) // 2
+        counter_count = spiral_total - clockwise_count
+
+        projectiles = []
+
+        # Grupo radial.
+        projectiles.extend(
+            self._shoot_radial(radial_count)
+        )
+
+        # Espiral rápida no sentido horário.
+        projectiles.extend(
+            self._shoot_spiral(
+                clockwise_count,
+                angular_velocity=4.0
+            )
+        )
+
+        # Espiral rápida no sentido anti-horário.
+        projectiles.extend(
+            self._shoot_spiral(
+                counter_count,
+                angular_velocity=-4.0
+            )
+        )
+
+        # Rajada aleatória.
+        projectiles.extend(
+            self._shoot_random(random_count)
+        )
+
+        return projectiles
+
+    def _shoot_intense(self, projectile_count):
+        if projectile_count <= 0:
+            return []
+
+        # Divide os disparos em três grupos.
+        radial_count = (projectile_count + 2) // 3
+        spiral_count = (projectile_count + 1) // 3
+        random_count = projectile_count - radial_count - spiral_count
+
+        projectiles = []
+
+        # Disparos radiais.
+        projectiles.extend(
+            self._shoot_radial(radial_count)
+        )
+
+        # Espirais com rotação mais intensa.
+        projectiles.extend(
+            self._shoot_spiral(
+                spiral_count,
+                angular_velocity=3.0
+            )
+        )
+
+        # Disparos aleatórios.
+        projectiles.extend(
+            self._shoot_random(random_count)
+        )
+
+        return projectiles
 
     
     def _update_movement(self, dt, wave_index):
