@@ -10,10 +10,23 @@ class WaveConfig:
     pattern: str          # nome do padrão (usado na Etapa 4/6)
 
 
-_PATTERNS = ["random", "random", "radial", "radial", "spiral",
-             "spiral", "mixed", "mixed", "chaotic", "final"]
-_COUNTS = [5, 5, 7, 8, 8, 9, 10, 12, 15, 20]
-_INTERVALS = [2.0, 1.8, 1.6, 1.5, 1.3, 1.2, 1.0, 0.9, 0.8, 0.7]
+# Progressão dos ataques: a partir da onda 3, os padrões ficam mais
+# variados, com mais projéteis por disparo e intervalos menores.
+_PATTERNS = [
+    "random",   # Onda 1: introdução
+    "spiral",   # Onda 2: variação simples
+    "mixed",    # Onda 3: radial + espiral
+    "chaotic",  # Onda 4: trajetórias imprevisíveis
+    "mixed",    # Onda 5: maior volume de disparos
+    "chaotic",  # Onda 6: maior pressão e imprevisibilidade
+    "mixed",    # Onda 7: rajadas mais densas
+    "chaotic",  # Onda 8: alta frequência
+    "final",    # Onda 9: combinação de padrões
+    "final",    # Onda 10: ataque máximo
+]
+
+_COUNTS = [5, 5, 8, 9, 10, 11, 12, 14, 16, 18]
+_INTERVALS = [2.0, 1.8, 1.45, 1.30, 1.15, 1.00, 0.90, 0.80, 0.70, 0.60]
 
 # Duração por faixa: ondas 1-5 = 40s, 6-8 = 60s, 9-10 = 120s.
 _DURATIONS = [40, 40, 40, 40, 40, 60, 60, 60, 120, 120]
