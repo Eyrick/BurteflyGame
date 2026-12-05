@@ -32,13 +32,7 @@ def separate_butterfly_from_orb(butterfly, orb):
     new_x = orb.x + nx * safe_distance
     new_y = orb.y + ny * safe_distance
 
-    # Se a posição ultrapassar a arena, afasta pelo lado interno.
-    arena_limit = config.ARENA_RADIUS - butterfly.radius
-
-    if math.hypot(new_x, new_y) > arena_limit:
-        new_x = orb.x - nx * safe_distance
-        new_y = orb.y - ny * safe_distance
-
+    # Tenta afastar pelo lado oposto e aplica o limite elíptico da ilha.
     butterfly.x = new_x
     butterfly.y = new_y
     butterfly._clamp_to_arena()

@@ -5,7 +5,7 @@ from src import config
 class Projectile:
     def __init__(
         self, x, y, vx, vy,
-        color=(1.0, 0.4, 0.6, 1.0),
+        color=(1.0, 1.0, 1.0, 0.96),
         radius=8.0,
         angular_velocity=0.0
     ):
@@ -42,8 +42,12 @@ class Projectile:
         self.x += self.vx * dt
         self.y += self.vy * dt
 
-        # Remove quando ultrapassa a arena.
-        if math.hypot(self.x, self.y) > config.ARENA_RADIUS + 20:
+        # Remove quando ultrapassa o contorno elíptico da ilha.
+        rx = config.ARENA_RADIUS_X + 20
+        ry = config.ARENA_RADIUS_Y + 20
+        nx = (self.x - config.ARENA_CENTER_X) / rx
+        ny = (self.y - config.ARENA_CENTER_Y) / ry
+        if nx * nx + ny * ny > 1.0:
             self.alive = False
 
     def draw(self, renderer, texture):

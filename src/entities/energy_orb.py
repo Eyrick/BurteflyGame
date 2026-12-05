@@ -11,7 +11,7 @@ class EnergyOrb:
     ORB_SPEED = 90.0
 
     def __init__(self):
-        self.x, self.y = 0.0, 0.0
+        self.x, self.y = config.ARENA_CENTER_X, config.ARENA_CENTER_Y
         self.radius = config.ORB_RADIUS
         self._time = 0.0
         self.vx = 0.0
@@ -361,25 +361,39 @@ class EnergyOrb:
         self.x += self.vx * dt
         self.y += self.vy * dt
 
-        # Verifica os limites da arena.
-        distance = math.hypot(self.x, self.y)
-        max_distance = config.ARENA_RADIUS - self.radius
+        # Ricochete na borda elíptica da superfície da ilha.
+        rx = max(1.0, config.ARENA_RADIUS_X - self.radius)
+        ry = max(1.0, config.ARENA_RADIUS_Y - self.radius)
+        dx = self.x - config.ARENA_CENTER_X
+        dy = self.y - config.ARENA_CENTER_Y
+        nx = dx / rx
+        ny = dy / ry
+        normalized_distance = math.hypot(nx, ny)
 
-        if distance > max_distance:
-            normal_x = self.x / distance
-            normal_y = self.y / distance
+        if normalized_distance > 1.0:
+            # Normal geométrica da elipse (gradiente da equação implícita).
+            normal_x = dx / (rx * rx)
+            normal_y = dy / (ry * ry)
+            normal_length = math.hypot(normal_x, normal_y) or 1.0
+            normal_x /= normal_length
+            normal_y /= normal_length
 
             dot_product = self.vx * normal_x + self.vy * normal_y
+            if dot_product > 0:
+                self.vx -= 2 * dot_product * normal_x
+                self.vy -= 2 * dot_product * normal_y
 
-            # Ricochete na borda.
-            self.vx -= 2 * dot_product * normal_x
-            self.vy -= 2 * dot_product * normal_y
-
-            self.x = normal_x * max_distance
-            self.y = normal_y * max_distance
+            # Recoloca o orbe ligeiramente para dentro da borda.
+            self.x = config.ARENA_CENTER_X + dx / normalized_distance
+            self.y = config.ARENA_CENTER_Y + dy / normalized_distance
 
 
     def draw(self, renderer, texture):
-        pulse = 1.0 + 0.08 * math.sin(self._time * 4)           # [R07] animação por escala
-        size = self.radius * 2.6 * pulse
-        renderer.draw_quad(self.x, self.y, size, size, texture=texture)
+        # O antigo orbe luminoso agora é uma criatura de sombra com brilho violeta.
+        pulse = 1.0 + 0.045 * math.sin(self._time * 4)
+        size = self.radius * 2.8 * pulse
+        renderer.draw_quad(
+            self.x, self.y, size, size,
+            color=(1.0, 1.0, 1.0, 1.0),
+            texture=texture,
+        )

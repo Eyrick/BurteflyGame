@@ -9,7 +9,7 @@ class Butterfly:
 
     def __init__(self, x=None, y=None, tint=(1.0, 1.0, 1.0, 1.0)):
         self.x = 0.0 if x is None else float(x)
-        self.y = -config.ARENA_RADIUS * 0.5 if y is None else float(y)
+        self.y = (config.ARENA_CENTER_Y - config.BUTTERFLY_ARENA_RADIUS_Y * 0.5) if y is None else float(y)
         self.tint = tint
         self.speed = config.BUTTERFLY_SPEED
         self.speed_multiplier = 1.0
@@ -79,10 +79,15 @@ class Butterfly:
         self._anim_time += dt
 
     def _clamp_to_arena(self):
-        limit = config.ARENA_RADIUS - self.radius
-        dist = math.hypot(self.x, self.y)
-        if dist > limit:
-            self.x, self.y = self.x * limit / dist, self.y * limit / dist
+        # Mantém a hitbox dentro da borda elíptica da ilha.
+        rx = max(1.0, config.BUTTERFLY_ARENA_RADIUS_X - self.radius)
+        ry = max(1.0, config.BUTTERFLY_ARENA_RADIUS_Y - self.radius)
+        nx = (self.x - config.ARENA_CENTER_X) / rx
+        ny = (self.y - config.ARENA_CENTER_Y) / ry
+        distance = math.hypot(nx, ny)
+        if distance > 1.0:
+            self.x = config.ARENA_CENTER_X + (self.x - config.ARENA_CENTER_X) / distance
+            self.y = config.ARENA_CENTER_Y + (self.y - config.ARENA_CENTER_Y) / distance
 
     @property
     def frame(self):

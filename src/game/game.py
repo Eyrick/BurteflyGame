@@ -91,13 +91,13 @@ class Game:
         self.waves = WaveManager()
         self.butterfly = self._new_butterfly(
             -65 if self.player_count == 2 else 0,
-            -config.ARENA_RADIUS * 0.5,
+            config.ARENA_CENTER_Y - config.BUTTERFLY_ARENA_RADIUS_Y * 0.5,
             (0.78, 0.88, 1.0, 1.0),
         )
         self.butterfly2 = None
         if self.player_count == 2:
             self.butterfly2 = self._new_butterfly(
-                65, -config.ARENA_RADIUS * 0.5, (1.0, 0.72, 0.84, 1.0)
+                65, config.ARENA_CENTER_Y - config.BUTTERFLY_ARENA_RADIUS_Y * 0.5, (1.0, 0.72, 0.84, 1.0)
             )
         self.orb = EnergyOrb()
         self.particles = ParticleSystem()
@@ -329,13 +329,15 @@ class Game:
         )
 
     def draw_arena(self):
-        # Ilha visual; o limite real continua sendo config.ARENA_RADIUS.
+        # Mantém a proporção original da arte (1369 x 1013), sem achatá-la.
+        # A superfície superior fica centralizada na área de jogo; as rochas
+        # inferiores continuam sendo apenas parte visual da ilha.
+        island_width = 1200.0
+        island_height = island_width * (1013.0 / 1369.0)
         self.renderer.draw_quad(
-            0, 0, 820, 1510,
+            0.0, -18.0, island_width, island_height,
             texture=self.tex_floating_island,
         )
-        self.renderer.draw_ring(0, 0, config.ARENA_RADIUS + 6,
-                                color=(0.72, 0.58, 1.0, 0.72))
 
     def draw(self):
         fb_w, fb_h = glfw.get_framebuffer_size(self.window)
