@@ -10,12 +10,18 @@ class WaveConfig:
     pattern: str          # nome do padrão (usado na Etapa 4/6)
 
 
-_PATTERNS = ["spiral", "random", "random", "radial", "spiral",
+_PATTERNS = ["random", "random", "radial", "radial", "spiral",
              "spiral", "mixed", "mixed", "chaotic", "final"]
 _COUNTS = [5, 5, 7, 8, 8, 9, 10, 12, 15, 20]
 _INTERVALS = [2.0, 1.8, 1.6, 1.5, 1.3, 1.2, 1.0, 0.9, 0.8, 0.7]
 
-WAVES = [WaveConfig(30 + 20 * i, _COUNTS[i], _INTERVALS[i], _PATTERNS[i]) for i in range(10)]
+# Duração por faixa: ondas 1-5 = 40s, 6-8 = 60s, 9-10 = 120s.
+_DURATIONS = [40, 40, 40, 40, 40, 60, 60, 60, 120, 120]
+
+WAVES = [
+    WaveConfig(_DURATIONS[i], _COUNTS[i], _INTERVALS[i], _PATTERNS[i])
+    for i in range(10)
+]
 
 
 class WaveManager:

@@ -326,8 +326,8 @@ class EnergyOrb:
 
     
     def _update_movement(self, dt, wave_index):
-        # O movimento começa a partir da quarta onda.
-        if wave_index < 3:
+        # O movimento começa a partir da quinta onda (índice 4).
+        if wave_index < 4:
             return
 
         # Sorteia a primeira direção.
