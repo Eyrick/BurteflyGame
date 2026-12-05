@@ -7,3 +7,5 @@
 /src/graphics/__pycache__
 /src/ui/__pycache__
 saves/audio_settings.json
+saves/achievements.json
+/saves

@@ -1,8 +1,11 @@
 """Telas finais e painéis auxiliares."""
 from src import config
 class Screens:
-    def __init__(self, text):
+    def __init__(self, text, panel_wide=None, panel_tall=None, button_texture=None):
         self.text = text
+        self.panel_wide = panel_wide
+        self.panel_tall = panel_tall
+        self.button_texture = button_texture
 
     def draw_victory(self, stats):
         self.text.draw("VITÓRIA!", 0, 120, 64, color=(0.72, 0.92, 0.75, 1))
@@ -67,9 +70,11 @@ class Screens:
 
     def draw_configurations(self, audio):
         r = self.text.renderer
-        r.draw_quad(0, 0, 650, 440, color=(0.025, 0.025, 0.075, 0.96))
-        r.draw_ring(0, 0, 215, color=(0.48, 0.39, 0.62, 1))
-        r.draw_ring(0, 0, 207, color=(0.78, 0.66, 0.47, 0.78))
+        if self.panel_wide:
+            r.draw_quad(0, 0, 900, 430, texture=self.panel_wide)
+        else:
+            r.draw_quad(0, 0, 650, 440, color=(0.025, 0.025, 0.075, 0.96))
+            r.draw_ring(0, 0, 215, color=(0.48, 0.39, 0.62, 1))
         self.text.draw("CONFIGURAÇÕES DE ÁUDIO", 0, 145, 34,
                        color=(0.94, 0.86, 0.73, 1))
         self.text.draw("MÚSICA", -235, 65, 22, align="left",
@@ -88,7 +93,9 @@ class Screens:
                            color=(0.95, 0.88, 0.75, 1))
         self.text.draw("↑ ↓ selecionar     ← → ajustar     Mouse arrastar", 0, -105, 15,
                        color=(0.69, 0.67, 0.78, 1))
-        self.text.draw("VOLTAR", 0, -175, 22, color=(1.0, 0.84, 0.64, 1))
+        if self.button_texture:
+            r.draw_quad(0, -175, 230, 78, texture=self.button_texture)
+        self.text.draw("VOLTAR", 0, -175, 22, color=(1.0, 0.91, 0.78, 1))
         self.text.draw("ESC - Voltar ao menu", 0, -215, 15,
                        color=(0.68, 0.67, 0.77, 1))
 
@@ -108,33 +115,70 @@ class Screens:
 
     def draw_achievements(self, achievements):
         r = self.text.renderer
-        # Moldura ornamental original, inspirada na atmosfera gótica de Hollow Knight.
-        r.draw_quad(0, 0, 790, 760, color=(0.035, 0.045, 0.085, 0.96))
-        r.draw_ring(0, 0, 365, color=(0.36, 0.39, 0.56, 1))
-        r.draw_ring(0, 0, 352, color=(0.68, 0.61, 0.43, 0.75))
-        for x in (-360, 360):
-            for y in (-340, 340):
-                r.draw_circle(x, y, 13, color=(0.72, 0.65, 0.46, 1))
-                r.draw_circle(x, y, 5, color=(0.06, 0.07, 0.12, 1))
+        if self.panel_tall:
+            r.draw_quad(0, 0, 700, 882, texture=self.panel_tall)
+        else:
+            r.draw_quad(0, 0, 700, 860, color=(0.025, 0.018, 0.075, 0.97))
+            r.draw_ring(0, 0, 360, color=(0.52, 0.36, 0.78, 1))
 
-        self.text.draw("MEMÓRIAS DO VOO", 0, 310, 38,
-                       color=(0.88, 0.84, 0.72, 1))
-        self.text.draw("Conquistas", 0, 274, 17, color=(0.58, 0.64, 0.78, 1))
+        self.text.draw("RELÍQUIAS DO VOO", 0, 325, 32,
+                       color=(0.96, 0.88, 0.72, 1))
         items = achievements.get_all()
-        start_y = 215
+        start_y, row_gap = 245, 42
+        # Cada sigilo é construído com formas geométricas do renderer:
+        # máscaras, asas, cristais e relíquias em uma linguagem mística própria.
         for index, item in enumerate(items):
-            y = start_y - index * 91
+            y = start_y - index * row_gap
             unlocked = item["unlocked"]
-            accent = (0.78, 0.69, 0.46, 1) if unlocked else (0.32, 0.36, 0.46, 1)
-            title_color = (0.91, 0.87, 0.75, 1) if unlocked else (0.52, 0.55, 0.63, 1)
-            r.draw_circle(-315, y + 4, 23, color=(0.08, 0.10, 0.16, 1))
-            r.draw_ring(-315, y + 4, 25, color=accent)
-            r.draw_circle(-315, y + 4, 7 if unlocked else 4, color=accent)
-            r.draw_quad(0, y - 35, 590, 1.5, color=(0.28, 0.31, 0.41, 0.8))
-            self.text.draw(item["name"], -275, y + 13, 21,
-                           color=title_color, align="left")
-            self.text.draw(item["description"], -275, y - 13, 15,
-                           color=(0.64, 0.67, 0.75, 1), align="left")
-            label = "DESBLOQUEADA" if unlocked else "SELADA"
-            self.text.draw(label, 300, y + 2, 12, color=accent, align="right")
-        self.text.draw("ESC - Voltar", 0, -330, 18, color=(0.75, 0.75, 0.82, 1))
+            bright = (0.88, 0.68, 0.43, 1) if unlocked else (0.28, 0.30, 0.43, 1)
+            title = (0.96, 0.88, 0.73, 1) if unlocked else (0.52, 0.55, 0.66, 1)
+            desc = (0.75, 0.72, 0.84, 1) if unlocked else (0.43, 0.45, 0.55, 1)
+            cx = -285
+            r.draw_circle(cx, y, 17, color=(0.035, 0.022, 0.09, 0.98))
+            r.draw_ring(cx, y, 17, color=bright)
+            r.draw_ring(cx, y, 12, color=(0.43, 0.30, 0.66, 0.9) if unlocked
+                        else (0.20, 0.22, 0.32, 1))
+
+            sigil = item.get("sigil", "relic")
+            core = bright if unlocked else (0.22, 0.24, 0.34, 1)
+            if sigil in ("mask", "moth", "cocoon"):
+                r.draw_circle(cx, y + 1, 6, color=core)
+                r.draw_quad(cx - 3, y + 2, 2, 2, color=(0.04, 0.03, 0.09, 1))
+                r.draw_quad(cx + 3, y + 2, 2, 2, color=(0.04, 0.03, 0.09, 1))
+                r.draw_quad(cx, y - 5, 8, 1.5, color=core)
+                if sigil == "moth":
+                    r.draw_quad(cx - 10, y + 4, 7, 2, color=core)
+                    r.draw_quad(cx + 10, y + 4, 7, 2, color=core)
+            elif sigil in ("star", "crystal", "relic", "crown"):
+                r.draw_quad(cx, y, 3, 15, color=core)
+                r.draw_quad(cx, y, 13, 3, color=core)
+                if sigil in ("crown", "relic"):
+                    r.draw_circle(cx, y + 6, 2.5, color=core)
+                    r.draw_circle(cx - 6, y - 5, 2, color=core)
+                    r.draw_circle(cx + 6, y - 5, 2, color=core)
+            elif sigil in ("moon", "sun", "hourglass"):
+                r.draw_circle(cx, y, 7, color=core)
+                r.draw_circle(cx + (3 if sigil == "moon" else 0), y + 3,
+                              6, color=(0.035, 0.022, 0.09, 1))
+                if sigil != "moon":
+                    r.draw_ring(cx, y, 9, color=core)
+            else:
+                r.draw_circle(cx, y, 4, color=core)
+                r.draw_quad(cx, y, 2, 18, color=core)
+                r.draw_quad(cx, y, 18, 2, color=core)
+                if sigil == "thorn":
+                    r.draw_quad(cx - 7, y + 7, 5, 2, color=core)
+                    r.draw_quad(cx + 7, y - 7, 5, 2, color=core)
+
+            r.draw_quad(0, y - 19, 525, 1,
+                        color=(0.35, 0.27, 0.52, 0.58))
+            self.text.draw(item["name"], -255, y + 5, 15,
+                           color=title, align="left")
+            self.text.draw(item["description"], -255, y - 11, 11,
+                           color=desc, align="left")
+            label = "DESPERTA" if unlocked else "SELADA"
+            self.text.draw(label, 260, y - 2, 10,
+                           color=bright, align="right")
+
+        self.text.draw("ESC  •  VOLTAR", 0, -370, 15,
+                       color=(0.88, 0.82, 0.96, 1))

@@ -47,3 +47,12 @@ Ver `src/` — `game/` (loop, estados, ondas), `entities/`, `systems/`, `graphic
 
 ## Créditos de recursos externos
 As texturas atuais são geradas por `tools/generate_textures.py` (autoria própria). Liste aqui fontes/licenças de qualquer recurso externo.
+
+## Conquistas e relíquias
+
+A galeria **Relíquias do Voo** reúne 14 conquistas com objetivos progressivos
+de tempo em movimento, distância percorrida, pontuação, ondas concluídas e
+resistência a impactos. Cada conquista possui um sigilo geométrico próprio;
+relíquias seladas aparecem em tons apagados e as despertas recebem realce
+dourado/roxo. Os IDs antigos e o formato JSON de `saves/achievements.json`
+foram preservados para manter os desbloqueios existentes.

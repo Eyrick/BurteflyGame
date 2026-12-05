@@ -56,6 +56,13 @@ class Game:
         self.tex_orb = Texture.from_file(tex / "orb.png")
         self.tex_projectile = Texture.from_file(tex / "projectile.png")
         self.tex_cocoon = Texture.from_file(tex / "cocoon.png")
+        ui = tex / "ui"
+        self.tex_ui_menu = Texture.from_file(ui / "menu_banner.png")
+        self.tex_ui_panel_wide = Texture.from_file(ui / "panel_wide.png")
+        self.tex_ui_panel_tall = Texture.from_file(ui / "panel_tall.png")
+        self.tex_ui_button = Texture.from_file(ui / "button_frame.png")
+        self.tex_butterfly_new = Texture.from_file(ui / "butterfly_badge.png")
+        self.tex_ghost_new = Texture.from_file(ui / "ghost_badge.png")
         # Cenário decorativo incorporado do código 2; não altera a física.
         self.tex_galaxy_background = Texture.from_file(tex / "galaxy_background.png")
         self.tex_floating_island = Texture.from_file(tex / "floating_island.png")
@@ -67,9 +74,9 @@ class Game:
         self.tex_magical_particle = Texture.from_file(effects / "magical_particle.png")
         self.tex_magical_glow = Texture.from_file(effects / "magical_glow.png")
 
-        self.menu = Menu(self.text)
+        self.menu = Menu(self.text, self.tex_ui_menu, self.tex_ui_panel_tall, self.tex_ui_button)
         self.hud = HUD(self.text)
-        self.screens = Screens(self.text)
+        self.screens = Screens(self.text, self.tex_ui_panel_wide, self.tex_ui_panel_tall, self.tex_ui_button)
         self.achievements = AchievementSystem()
         self.state = State.MENU
         self._previous_game_state = self.state
@@ -322,9 +329,23 @@ class Game:
             if projectile.alive
         ]
 
-        # Verifica se todas as vidas foram perdidas.
+        # Atualiza os critérios durante a partida, preservando o salvamento
+        # incremental do sistema de conquistas.
+        self.achievements.update(
+            self.stats, victory=False, current_wave=self.waves.index + 1
+        )
+
+        # Verifica primeiro a derrota para não registrar vitória simultânea.
         if self.stats.lives <= 0:
             self.state = State.DEFEAT
+            self.audio.set_wing_active(False)
+            return
+
+        if self.waves.finished:
+            self.achievements.update(
+                self.stats, victory=True, current_wave=self.waves.index + 1
+            )
+            self.state = State.VICTORY
             self.audio.set_wing_active(False)
             return
 
@@ -364,9 +385,9 @@ class Game:
             self.orb.draw(self.renderer, self.tex_orb)
             for projectile in self.projectiles:
                 projectile.draw(self.renderer, self.tex_projectile)
-            self.butterfly.draw(self.renderer, self.tex_butterfly, self.tex_cocoon)
+            self.butterfly.draw(self.renderer, self.tex_butterfly, self.tex_cocoon, frames=4)
             if self.butterfly2 is not None:
-                self.butterfly2.draw(self.renderer, self.tex_butterfly, self.tex_cocoon)
+                self.butterfly2.draw(self.renderer, self.tex_butterfly, self.tex_cocoon, frames=4)
             self.particles.draw(self.renderer, self.tex_projectile)
             self.hud.draw(self.stats, self.waves, self.player_count)
             if self.waves.announcement_active:

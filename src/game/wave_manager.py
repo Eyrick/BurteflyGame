@@ -21,7 +21,7 @@ _PATTERNS = [
     "chaotic",  # Onda 6: maior pressão e imprevisibilidade
     "mixed",    # Onda 7: rajadas mais densas
     "chaotic",  # Onda 8: alta frequência
-    "chaotic",    # Onda 9: combinação de padrões
+    "chaotic",  # Onda 9: combinação de padrões
     "final",    # Onda 10: ataque máximo
 ]
 
