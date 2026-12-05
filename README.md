@@ -6,35 +6,6 @@ Jogo 2D desenvolvido em **Python** com **OpenGL 3.3 (Core Profile)** para o Trab
 
 ---
 
-## Sumário
-
-- [Butterfly Escape — The Last Flight](#butterfly-escape--the-last-flight)
-  - [Sumário](#sumário)
-  - [Requisitos](#requisitos)
-  - [Instalação](#instalação)
-  - [Execução](#execução)
-  - [Controles](#controles)
-  - [Organização do projeto](#organização-do-projeto)
-    - [Arquivos da raiz](#arquivos-da-raiz)
-  - [Descrição dos módulos](#descrição-dos-módulos)
-    - [`src/` — código-fonte](#src--código-fonte)
-    - [`src/entities/` — entidades do jogo](#srcentities--entidades-do-jogo)
-    - [`src/game/` — fluxo e regras da partida](#srcgame--fluxo-e-regras-da-partida)
-    - [`src/graphics/` — renderização OpenGL](#srcgraphics--renderização-opengl)
-    - [`src/systems/` — sistemas especializados](#srcsystems--sistemas-especializados)
-    - [`src/ui/` — interface](#srcui--interface)
-  - [Recursos gráficos e sonoros](#recursos-gráficos-e-sonoros)
-    - [`assets/audio/`](#assetsaudio)
-    - [`assets/shaders/`](#assetsshaders)
-    - [`assets/textures/`](#assetstextures)
-    - [`assets/textures/effects/`](#assetstextureseffects)
-    - [`assets/textures/ui/`](#assetstexturesui)
-  - [Conquistas e Relíquias do Voo](#conquistas-e-relíquias-do-voo)
-  - [Dados salvos](#dados-salvos)
-  - [Documentação e ferramentas auxiliares](#documentação-e-ferramentas-auxiliares)
-  - [Requisitos de OpenGL — R17](#requisitos-de-opengl--r17)
-  - [Créditos e recursos externos](#créditos-e-recursos-externos)
-
 ## Requisitos
 
 - Python 3.10 ou superior (recomendado).
