@@ -226,6 +226,10 @@ class Game:
     def update_playing(self, dt):
         self.waves.update(dt)
 
+        if self.waves.wave_just_started and self.waves.index == 9:
+            # Recompensa por alcançar a última onda: vidas completas + 1 extra.
+            self.stats.lives = 4
+
         if self.waves.wave_just_ended:
             # Limpa os projéteis restantes antes de iniciar a próxima wave.
             self.projectiles.clear()
@@ -233,6 +237,10 @@ class Game:
             self.audio.play("wave")
             self.stats.waves_completed += 1
             self.score_system.add_wave_bonus(self.stats)
+
+        # Congela a partida durante o aviso de início da onda.
+        if self.waves.announcement_active:
+            return
 
         butterflies = [self.butterfly]
         if self.butterfly2 is not None:
@@ -361,6 +369,11 @@ class Game:
                 self.butterfly2.draw(self.renderer, self.tex_butterfly, self.tex_cocoon)
             self.particles.draw(self.renderer, self.tex_projectile)
             self.hud.draw(self.stats, self.waves, self.player_count)
+            if self.waves.announcement_active:
+                self.text.draw(
+                    f"ONDA {self.waves.index + 1}", 0, 0, 58,
+                    color=(1.0, 0.9, 0.55, 1.0),
+                )
         elif self.state == State.VICTORY:
             self.screens.draw_victory(self.stats)
         elif self.state == State.DEFEAT:
